@@ -8,6 +8,9 @@
     "dev:frontend": "vite --host 127.0.0.1",
     "build": "tauri build",
     "build:frontend": "tsc --noEmit && vite build",
+    "prepare:runtime": "node scripts/prepare-llama-runtime.mjs",
+    "before:dev": "npm run prepare:runtime && npm run dev:frontend",
+    "before:build": "npm run prepare:runtime && npm run build:frontend",
     "test": "pytest src/python"
   },
   "dependencies": {

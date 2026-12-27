@@ -1,0 +1,22 @@
+.runtime-panel { width: 235px; flex: 0 0 235px; overflow-y: auto; padding: 18px 14px; border-left: 1px solid #ffffff12; background: #10151d99; }
+.runtime-heading { display: flex; align-items: center; justify-content: space-between; }
+.runtime-heading h2 { margin: 5px 0 0; font-size: 17px; }
+.runtime-dot { width: 8px; height: 8px; border-radius: 50%; background: #637181; }
+.runtime-dot.ready { background: #6ee7b7; box-shadow: 0 0 10px #6ee7b780; }
+.runtime-state { margin: 12px 0 17px; color: #aeb9c4; font-size: 11px; }
+.runtime-section { display: flex; flex-direction: column; gap: 5px; padding: 12px 0; border-top: 1px solid #ffffff12; }
+.runtime-section strong { overflow-wrap: anywhere; color: #e8eef4; font-size: 12px; font-weight: 600; }
+.runtime-section > span:not(.runtime-label), .runtime-section small { color: #8996a5; font-size: 10px; line-height: 1.45; }
+.runtime-section small { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.runtime-label { color: #748394; font-size: 9px; font-weight: 700; letter-spacing: .12em; }
+.runtime-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px 0; border-top: 1px solid #ffffff12; }
+.runtime-metric { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.runtime-metric span, .runtime-metric small { color: #8996a5; font-size: 9px; }
+.runtime-metric strong { overflow-wrap: anywhere; color: #6ee7b7; font-size: 14px; }
+.memory-heading { display: flex; justify-content: space-between; gap: 5px; }
+.memory-heading strong { font-size: 10px; }
+.memory-track { height: 4px; overflow: hidden; border-radius: 4px; background: #28323e; }
+.memory-track span { display: block; height: 100%; border-radius: inherit; background: #6ee7b7; }
+.temperature-row { flex-direction: row; align-items: center; justify-content: space-between; }
+.runtime-note, .runtime-footnote { margin: 9px 0 0; color: #8996a5; font-size: 9px; line-height: 1.5; overflow-wrap: anywhere; }
+@media (max-width: 920px) { .runtime-panel { width: 205px; flex-basis: 205px; padding-right: 10px; padding-left: 10px; } }

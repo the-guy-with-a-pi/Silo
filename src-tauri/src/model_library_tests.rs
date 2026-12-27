@@ -1,6 +1,8 @@
 use super::list_models;
-use std::fs;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::{
+    fs,
+    time::{SystemTime, UNIX_EPOCH},
+};
 
 #[test]
 fn model_scan_finds_nested_gguf_and_ignores_projectors() {

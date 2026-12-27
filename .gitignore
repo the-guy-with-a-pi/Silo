@@ -6,6 +6,7 @@ npm-debug.log*
 
 # Rust build output
 src-tauri/target/
+src-tauri/resources/llama-runtime/
 
 # Python caches and virtual environments
 __pycache__/

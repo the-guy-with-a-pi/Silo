@@ -1,0 +1,33 @@
+.store-page { width: min(980px, calc(100% - 40px)); margin: 25px auto; overflow-y: auto; }
+.store-description { margin: 0 0 18px; color: #95a2b1; font-size: 12px; }
+.store-search { display: flex; gap: 8px; }
+.store-search input { min-width: 0; height: 40px; flex: 1; padding: 0 12px; border: 1px solid #354250; border-radius: 8px; outline: 0; color: #edf2f7; background: #151b24; font-size: 11px; }
+.store-search input:focus { border-color: #6ee7b7; }
+.store-search input::placeholder { color: #758292; }
+.store-notice, .store-footnote { color: #8290a0; font-size: 10px; line-height: 1.5; }
+.store-notice { margin: 9px 0; }
+.store-footnote { margin: 18px 0; }
+.store-columns { display: grid; grid-template-columns: minmax(220px, .9fr) minmax(320px, 1.1fr); gap: 14px; margin-top: 18px; }
+.store-columns section { min-width: 0; }
+.store-columns h2 { margin: 0 0 8px; font-size: 12px; }
+.hub-results, .hub-files { max-height: 390px; overflow-y: auto; padding: 12px; border: 1px solid #29333e; border-radius: 9px; background: #151b24c9; }
+.hub-model { width: 100%; display: flex; flex-direction: column; gap: 5px; padding: 10px 8px; border: 0; border-radius: 6px; color: #dfe7ee; background: transparent; text-align: left; cursor: pointer; }
+.hub-model + .hub-model { border-top: 1px solid #29333e; }
+.hub-model:hover, .hub-model.selected { background: #ffffff0c; }
+.hub-model strong { overflow-wrap: anywhere; font-size: 10px; }
+.hub-model span, .store-empty { color: #8290a0; font-size: 9px; }
+.store-empty { padding: 15px 4px; line-height: 1.5; }
+.hub-file { display: flex; align-items: center; gap: 8px; padding: 9px 0; border-top: 1px solid #29333e; }
+.file-details { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.file-details strong { color: #6ee7b7; font-size: 10px; }
+.file-details span, .file-details small { color: #aab6c3; font-size: 9px; }
+.file-details small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hub-file button { flex: 0 0 auto; }
+.hub-file button:disabled { cursor: not-allowed; opacity: .4; }
+.download-progress { margin-top: 12px; padding: 12px; border: 1px solid #354250; border-radius: 8px; background: #151b24; }
+.progress-copy { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 8px; font-size: 9px; }
+.progress-copy strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.progress-copy span { flex: 0 0 auto; color: #95a2b1; }
+.progress-track { height: 5px; overflow: hidden; border-radius: 5px; background: #303b48; }
+.progress-track span { height: 100%; display: block; border-radius: 5px; background: #6ee7b7; transition: width .15s; }
+.download-success { color: #6ee7b7; font-size: 10px; }

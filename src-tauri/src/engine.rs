@@ -1,109 +1,28 @@
 use reqwest::Client;
-use serde::{Deserialize, Serialize};
 use std::{
-    fs::{self, File},
+    fs::File,
     path::{Path, PathBuf},
     process::{Child, Command, Stdio},
-    sync::Mutex,
-    time::Duration,
+    time::{Duration, Instant},
 };
 use tauri::{AppHandle, Manager, State};
+
+use crate::{
+    device_probe::probe_devices,
+    engine_state::RuntimeInfo,
+    engine_types::{ChatMessage, ChatResult, CompletionResponse},
+    model_library::{is_model_file, LocalModel},
+};
+
+pub use crate::{engine_state::EngineState, engine_types::EngineStatus};
 
 const HOST: &str = "127.0.0.1";
 const PORT: &str = "9931";
 const MODEL_ALIAS: &str = "silo-chat";
 
-#[derive(Default)]
-pub struct EngineState {
-    child: Mutex<Option<Child>>,
-}
-
-impl Drop for EngineState {
-    fn drop(&mut self) {
-        if let Ok(child) = self.child.get_mut() {
-            if let Some(mut process) = child.take() {
-                let _ = process.kill();
-            }
-        }
-    }
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct LocalModel {
-    name: String,
-    path: String,
-    size_bytes: u64,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct EngineStatus {
-    running: bool,
-    ready: bool,
-    message: Option<String>,
-}
-
-#[derive(Clone, Deserialize, Serialize)]
-pub struct ChatMessage {
-    role: String,
-    content: String,
-}
-
-#[derive(Deserialize)]
-struct CompletionResponse {
-    choices: Vec<CompletionChoice>,
-}
-
-#[derive(Deserialize)]
-struct CompletionChoice {
-    message: ChatMessage,
-}
-
 #[tauri::command]
 pub fn list_models(directory: String) -> Result<Vec<LocalModel>, String> {
-    if directory.trim().is_empty() {
-        return Ok(Vec::new());
-    }
-    let root = PathBuf::from(directory);
-    if !root.is_dir() {
-        return Err(format!("Model folder does not exist: {}", root.display()));
-    }
-
-    let mut pending = vec![root];
-    let mut models = Vec::new();
-    while let Some(folder) = pending.pop() {
-        for item in fs::read_dir(folder).map_err(|error| error.to_string())? {
-            let item = item.map_err(|error| error.to_string())?;
-            let item_type = item.file_type().map_err(|error| error.to_string())?;
-            let path = item.path();
-            if item_type.is_dir() {
-                pending.push(path);
-            } else if is_model_file(&path) {
-                let name = path
-                    .file_name()
-                    .and_then(|n| n.to_str())
-                    .unwrap_or_default();
-                if !name.starts_with("mmproj-") {
-                    let size_bytes = item.metadata().map_err(|error| error.to_string())?.len();
-                    models.push(LocalModel {
-                        name: name.to_string(),
-                        path: path.to_string_lossy().into_owned(),
-                        size_bytes,
-                    });
-                }
-            }
-        }
-    }
-    models.sort_by(|left, right| left.name.to_lowercase().cmp(&right.name.to_lowercase()));
-    Ok(models)
-}
-
-fn is_model_file(path: &Path) -> bool {
-    path.extension()
-        .and_then(|extension| extension.to_str())
-        .map(|extension| extension.eq_ignore_ascii_case("gguf"))
-        .unwrap_or(false)
+    crate::model_library::list_models(directory)
 }
 
 #[tauri::command]
@@ -112,6 +31,7 @@ pub fn start_engine(
     state: State<'_, EngineState>,
     server_path: String,
     model_path: String,
+    auto_fit: bool,
 ) -> Result<(), String> {
     let server = PathBuf::from(server_path);
     let model = PathBuf::from(model_path);
@@ -122,8 +42,10 @@ pub fn start_engine(
         return Err("Select a valid GGUF model file.".to_string());
     }
 
+    let device_info = probe_devices(&server);
     let mut process = state.child.lock().map_err(|error| error.to_string())?;
     stop_process(&mut process)?;
+    *state.info.lock().map_err(|error| error.to_string())? = RuntimeInfo::default();
 
     let log_path = app
         .path()
@@ -138,8 +60,18 @@ pub fn start_engine(
         .args(["--model", model.to_string_lossy().as_ref()])
         .args(["--host", HOST, "--port", PORT])
         .args(["--alias", MODEL_ALIAS])
-        .args(["--n-gpu-layers", "auto"])
-        .args(["--ctx-size", "8192"])
+        .args(["--fit", if auto_fit { "on" } else { "off" }])
+        .arg("--metrics");
+    if auto_fit {
+        command
+            .args(["--fit-target", "1536"])
+            .args(["--fit-ctx", "4096"]);
+    } else {
+        command
+            .args(["--n-gpu-layers", "auto"])
+            .args(["--ctx-size", "8192"]);
+    }
+    command
         .stdout(Stdio::from(output))
         .stderr(Stdio::from(error_output));
 
@@ -150,6 +82,23 @@ pub fn start_engine(
     }
 
     *process = Some(command.spawn().map_err(|error| error.to_string())?);
+    let mut info = state.info.lock().map_err(|error| error.to_string())?;
+    *info = RuntimeInfo {
+        model: model
+            .file_name()
+            .map(|name| name.to_string_lossy().into_owned()),
+        backend: device_info
+            .as_ref()
+            .ok()
+            .and_then(|device| device.backend.clone()),
+        device: device_info
+            .as_ref()
+            .ok()
+            .and_then(|device| device.names.clone()),
+        auto_fit,
+        warning: device_info.err(),
+        ..RuntimeInfo::default()
+    };
     Ok(())
 }
 
@@ -170,7 +119,9 @@ fn stop_process(process: &mut Option<Child>) -> Result<(), String> {
 #[tauri::command]
 pub fn stop_engine(state: State<'_, EngineState>) -> Result<(), String> {
     let mut process = state.child.lock().map_err(|error| error.to_string())?;
-    stop_process(&mut process)
+    stop_process(&mut process)?;
+    *state.info.lock().map_err(|error| error.to_string())? = RuntimeInfo::default();
+    Ok(())
 }
 
 #[tauri::command]
@@ -205,10 +156,24 @@ pub async fn engine_status(state: State<'_, EngineState>) -> Result<EngineStatus
     } else {
         false
     };
+    let mut info = state.info.lock().map_err(|error| error.to_string())?;
+    if !running {
+        *info = RuntimeInfo::default();
+    }
     Ok(EngineStatus {
         running,
         ready,
         message,
+        engine: "llama.cpp".to_string(),
+        device_warning: info.warning.clone(),
+        backend: info.backend.clone(),
+        device: info.device.clone(),
+        model: info.model.clone(),
+        auto_fit: info.auto_fit,
+        tokens_per_second: info.tokens_per_second,
+        prompt_tokens: info.prompt_tokens,
+        completion_tokens: info.completion_tokens,
+        has_response: info.has_response,
     })
 }
 
@@ -216,7 +181,7 @@ pub async fn engine_status(state: State<'_, EngineState>) -> Result<EngineStatus
 pub async fn send_chat(
     state: State<'_, EngineState>,
     messages: Vec<ChatMessage>,
-) -> Result<String, String> {
+) -> Result<ChatResult, String> {
     let running = {
         let mut process = state.child.lock().map_err(|error| error.to_string())?;
         match process.as_mut() {
@@ -235,6 +200,7 @@ pub async fn send_chat(
         .timeout(Duration::from_secs(600))
         .build()
         .map_err(|error| error.to_string())?;
+    let started = Instant::now();
     let response = client
         .post(format!("http://{HOST}:{PORT}/v1/chat/completions"))
         .json(&serde_json::json!({
@@ -252,13 +218,28 @@ pub async fn send_chat(
     }
     let completion: CompletionResponse =
         serde_json::from_str(&body).map_err(|error| error.to_string())?;
-    completion
+    let choice = completion
         .choices
         .first()
-        .map(|choice| choice.message.content.clone())
-        .ok_or_else(|| "llama-server returned no assistant response.".to_string())
+        .ok_or_else(|| "llama-server returned no assistant response.")?;
+    let duration_ms = started.elapsed().as_millis().max(1) as u64;
+    let prompt_tokens = completion.usage.as_ref().map(|usage| usage.prompt_tokens);
+    let completion_tokens = completion
+        .usage
+        .as_ref()
+        .map(|usage| usage.completion_tokens);
+    let tokens_per_second =
+        completion_tokens.map(|tokens| tokens as f64 * 1000.0 / duration_ms as f64);
+    let mut info = state.info.lock().map_err(|error| error.to_string())?;
+    info.tokens_per_second = tokens_per_second;
+    info.prompt_tokens = prompt_tokens;
+    info.completion_tokens = completion_tokens;
+    info.has_response = true;
+    Ok(ChatResult {
+        content: choice.message.content.clone(),
+        duration_ms,
+        prompt_tokens,
+        completion_tokens,
+        tokens_per_second,
+    })
 }
-
-#[cfg(test)]
-#[path = "engine_tests.rs"]
-mod tests;

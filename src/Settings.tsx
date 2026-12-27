@@ -7,16 +7,6 @@ interface Props {
   onSave: (config: Config) => Promise<void>;
 }
 
-const preferences = [
-  ['localApiEnabled', 'Local API server'],
-  ['agentToolsEnabled', 'Agentic coding tools'],
-  ['airllmEnabled', 'Large-model overflow'],
-  ['autoTuneEnabled', 'Auto-tuning benchmarks'],
-  ['infiniteContextEnabled', 'Infinite context adapter'],
-] as const;
-
-type PreferenceKey = (typeof preferences)[number][0];
-
 function Settings({ config, onSave }: Props) {
   const [draft, setDraft] = useState(config);
   const [saving, setSaving] = useState(false);
@@ -27,7 +17,7 @@ function Settings({ config, onSave }: Props) {
   async function browseServer() {
     try {
       const path = await chooseServerBinary();
-      if (path) setDraft({ ...draft, serverPath: path });
+      if (path) setDraft({ ...draft, serverPath: path, runtimeOverride: true });
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : String(reason));
     }
@@ -59,16 +49,20 @@ function Settings({ config, onSave }: Props) {
       <div className="eyebrow">PREFERENCES</div>
       <h1>Settings</h1>
       <section className="settings-section">
-        <h2>Inference engine</h2>
-        <p>Select the llama.cpp server executable to run your models locally.</p>
-        <label className="setting-label" htmlFor="server-path">llama-server executable</label>
+        <h2>Model runtime</h2>
+        <p>Silo bundles llama.cpp for Vulkan on Windows and Metal on Apple Silicon. The bundled engine is selected automatically.</p>
+        <label className="setting-label" htmlFor="server-path">llama-server override (optional)</label>
         <div className="setting-path">
           <input id="server-path" value={draft.serverPath}
-            onChange={event => setDraft({ ...draft, serverPath: event.target.value })}
-            placeholder="Select llama-server (llama-server.exe on Windows)" />
-          <button className="secondary-button" onClick={browseServer}>Browse</button>
+            onChange={event => setDraft({
+              ...draft,
+              serverPath: event.target.value,
+              runtimeOverride: Boolean(event.target.value.trim()),
+            })}
+            placeholder="Bundled llama.cpp is used when this is empty" />
+          <button className="secondary-button" onClick={browseServer}>Override</button>
         </div>
-        <p className="setting-help">Silo launches it on localhost port 9931. On Windows, choose a Vulkan build for AMD GPUs.</p>
+        <p className="setting-help">An override is for advanced troubleshooting; leave empty to use Silo’s bundled runtime.</p>
 
         <label className="setting-label" htmlFor="model-path">GGUF model folder</label>
         <div className="setting-path">
@@ -77,19 +71,34 @@ function Settings({ config, onSave }: Props) {
             placeholder="Folder containing your .gguf model files" />
           <button className="secondary-button" onClick={browseModels}>Browse</button>
         </div>
-        <p className="setting-help">For existing LM Studio downloads, select its models folder. Silo reads the files in place.</p>
+        <p className="setting-help">New installs use Documents/Silo/Models automatically. Existing LM Studio folders can still be selected here.</p>
       </section>
 
-      <section className="settings-section future-settings">
-        <h2>Feature preferences</h2>
-        <p>These switches save your preferences; the services are not implemented in this build.</p>
-        {preferences.map(([key, title]) => (
-          <label className="preference-row" key={key}>
-            <span>{title}</span>
-            <input type="checkbox" checked={draft[key as PreferenceKey]}
-              onChange={event => setDraft({ ...draft, [key]: event.target.checked })} />
-          </label>
-        ))}
+      <section className="settings-section">
+        <h2>Memory fit</h2>
+        <p>When enabled, llama.cpp estimates device memory and adjusts model offload and context to fit. It can use system RAM when a model does not fit entirely in VRAM; speed depends on the model and hardware.</p>
+        <label className="preference-row">
+          <span><strong>Automatically fit VRAM</strong><small>Keep at least 1.5 GB headroom and a 4K minimum context.</small></span>
+          <input type="checkbox" checked={draft.autoTuneEnabled}
+            onChange={event => setDraft({ ...draft, autoTuneEnabled: event.target.checked })} />
+        </label>
+      </section>
+
+      <section className="settings-section">
+        <h2>Engine availability</h2>
+        <div className="availability-row">
+          <strong>llama.cpp</strong><span className="availability-ready">Bundled · Vulkan / Metal</span>
+          <small>Handles GGUF with automatic GPU fit and CPU offload.</small>
+        </div>
+        <div className="availability-row">
+          <strong>OpenAI-compatible API</strong><span className="availability-ready">Available while loaded</span>
+          <small>http://127.0.0.1:9931/v1 — localhost only; no API key is configured.</small>
+        </div>
+        <div className="availability-row">
+          <strong>AirLLM</strong><span className="availability-pending">Not available yet</span>
+          <small>AirLLM uses Transformers checkpoints, not GGUF. Automatic GGUF-to-AirLLM switching is not supported in this build.</small>
+        </div>
+        <p className="setting-help">Anthropic-compatible routing, coding-agent tools, and infinite-context services are not active in this build; no switches are shown for unimplemented features.</p>
       </section>
       {error && <p className="chat-error" role="alert">{error}</p>}
       <button className="primary-button save-settings" disabled={saving} onClick={save}>

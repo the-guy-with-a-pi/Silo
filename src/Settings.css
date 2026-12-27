@@ -10,7 +10,13 @@
 .setting-path input::placeholder { color: #758292; }
 .setting-path .secondary-button { height: 37px; }
 .setting-help { margin: 6px 0 0 !important; color: #758292 !important; font-size: 10px !important; }
-.future-settings { padding-bottom: 8px; }
-.preference-row { min-height: 35px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid #29333e; color: #c7d0da; font-size: 11px; }
+.preference-row { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid #29333e; color: #c7d0da; font-size: 11px; }
+.preference-row span { display: flex; flex-direction: column; gap: 5px; }
+.preference-row small, .availability-row small { color: #8996a5; font-size: 10px; line-height: 1.5; }
 .preference-row input { accent-color: #6ee7b7; }
+.availability-row { display: grid; grid-template-columns: 1fr auto; gap: 5px 12px; padding: 11px 0; border-top: 1px solid #29333e; font-size: 11px; }
+.availability-row > strong { color: #e5ebf1; }
+.availability-row small { grid-column: 1 / -1; }
+.availability-ready { color: #6ee7b7; font-size: 10px; text-align: right; }
+.availability-pending { color: #f6b75b; font-size: 10px; }
 .save-settings { margin-top: 14px; }
