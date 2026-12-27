@@ -1,0 +1,140 @@
+:root {
+  font-family: Inter, "Segoe UI", sans-serif;
+  color: #edf2f7;
+  background: #0e1117;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-width: 760px;
+  min-height: 100vh;
+  background: radial-gradient(ellipse at 50% -20%, #1d3042 0, #111720 42%, #0e1117 76%);
+}
+
+button, input { font: inherit; }
+button { cursor: pointer; }
+
+.app-shell { min-height: 100vh; display: flex; flex-direction: column; }
+.topbar {
+  height: 76px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 42px;
+  border-bottom: 1px solid #ffffff12;
+  background: #0e111799;
+}
+
+.brand-mark {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  color: #07120f;
+  background: #6ee7b7;
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.brand-copy { display: flex; flex-direction: column; gap: 3px; }
+.brand-copy strong { font-size: 16px; letter-spacing: .02em; }
+.brand-copy span, .eyebrow, .summary-label {
+  color: #8b9aaa;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .13em;
+}
+.version { margin-left: auto; color: #8290a0; font-size: 12px; }
+
+.content { width: min(680px, calc(100% - 64px)); margin: 44px auto 32px; }
+.eyebrow { color: #6ee7b7; }
+h1 { margin: 12px 0 10px; font-size: 34px; letter-spacing: -.04em; }
+.intro { margin: 0 0 28px; color: #aab6c3; font-size: 14px; line-height: 1.6; }
+
+.field-label { display: block; margin: 22px 0 9px; font-size: 13px; font-weight: 650; }
+.folder-picker { display: flex; gap: 10px; }
+.folder-picker input {
+  min-width: 0;
+  flex: 1;
+  height: 44px;
+  padding: 0 13px;
+  border: 1px solid #303b48;
+  border-radius: 8px;
+  outline: none;
+  color: #edf2f7;
+  background: #151b24;
+}
+.folder-picker input:focus { border-color: #6ee7b7; }
+.folder-picker input::placeholder { color: #758292; }
+.helper { margin: 8px 0 0; color: #8290a0; font-size: 11px; }
+
+.feature-heading { margin: 28px 0 10px; }
+.feature-heading h2 { margin: 0 0 5px; font-size: 16px; }
+.feature-heading p { margin: 0; color: #8996a5; font-size: 12px; }
+.feature-list { border: 1px solid #29333e; border-radius: 10px; overflow: hidden; }
+.feature-row {
+  min-height: 53px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 9px 14px;
+  background: #151b24c9;
+}
+.feature-row + .feature-row { border-top: 1px solid #29333e; }
+.feature-copy { display: flex; flex-direction: column; gap: 3px; }
+.feature-copy strong { font-size: 12px; }
+.feature-copy span { color: #8996a5; font-size: 11px; }
+.feature-row input { width: 16px; height: 16px; accent-color: #6ee7b7; }
+
+.primary-button, .secondary-button {
+  height: 42px;
+  padding: 0 16px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.primary-button { border: 0; color: #07120f; background: #6ee7b7; }
+.primary-button:hover { background: #8af0c9; }
+.primary-button:disabled { cursor: wait; opacity: .65; }
+.secondary-button { border: 1px solid #354250; color: #e4eaf0; background: #1a222d; }
+.secondary-button:hover { background: #242f3c; }
+.form-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 18px;
+  color: #8290a0;
+  font-size: 11px;
+}
+.error-message { color: #ff9e9e; font-size: 12px; }
+
+.status-card, .summary-card {
+  display: flex;
+  align-items: center;
+  padding: 18px;
+  border: 1px solid #29333e;
+  border-radius: 10px;
+  background: #151b24c9;
+}
+.status-card { gap: 12px; }
+.status-indicator { width: 9px; height: 9px; border-radius: 50%; background: #f6b75b; }
+.status-card div, .summary-card div { display: flex; flex-direction: column; gap: 5px; }
+.status-card div strong { font-size: 13px; }
+.status-card div span { color: #95a2b1; font-size: 12px; }
+.status-badge { margin-left: auto; color: #f6b75b; font-size: 10px; font-weight: 700; letter-spacing: .1em; }
+.summary-card { align-items: stretch; gap: 28px; margin-top: 12px; }
+.summary-card > div { min-width: 0; flex: 1; }
+.summary-label { font-size: 9px; }
+.summary-card strong { overflow-wrap: anywhere; font-size: 12px; font-weight: 550; }
+.edit-button { margin-top: 20px; }
+.app-footer { margin: auto 0 0; padding: 18px; color: #728091; text-align: center; font-size: 10px; }
+.app-footer span { margin: 0 5px; color: #6ee7b7; }
+.loading-screen, .error-screen { min-height: 100vh; display: grid; align-content: center; justify-items: center; gap: 12px; }
+.error-screen p { max-width: 540px; padding: 0 24px; color: #ff9e9e; text-align: center; }
