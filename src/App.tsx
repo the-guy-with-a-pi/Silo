@@ -106,6 +106,11 @@ function App() {
   }
 
   async function launchModel() {
+    const model = models.find(item => item.path === config?.selectedModelPath);
+    if (model && !model.canLoad) {
+      setError(model.unsupportedReason ?? 'This GGUF is not a standalone chat model. Select the main model file.');
+      return;
+    }
     if (!config?.serverPath || !config.selectedModelPath) {
       setError(!config?.serverPath
         ? 'Silo could not find its bundled llama.cpp runtime. Reinstall Silo or choose llama-server in Settings.'

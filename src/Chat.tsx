@@ -49,7 +49,7 @@ function Chat({
     }
   }
 
-  const setupNeeded = !selectedModel || !serverConfigured;
+  const setupNeeded = !selectedModel || !selectedModel.canLoad || !serverConfigured;
   return (
     <div className="chat-page">
       <div className="chat-toolbar">
@@ -57,7 +57,11 @@ function Chat({
           <span>MODEL</span>
           <select value={selectedModel?.path ?? ''} onChange={event => onChooseModel(event.target.value)}>
             <option value="" disabled>Select a GGUF model</option>
-            {models.map(model => <option key={model.path} value={model.path}>{model.name}</option>)}
+            {models.map(model => (
+              <option key={model.path} value={model.path} disabled={!model.canLoad}>
+                {model.name}{model.canLoad ? '' : ' — auxiliary MTP weights'}
+              </option>
+            ))}
           </select>
         </div>
         {status.running ? (
@@ -86,6 +90,12 @@ function Chat({
                   <div className="engine-card">
                     <strong>Choose a model</strong>
                     <span>Select a model from the menu above or your library.</span>
+                  </div>
+                ) : !selectedModel.canLoad ? (
+                  <div className="engine-card model-warning-card">
+                    <strong>This file is not a standalone chat model</strong>
+                    <span>{selectedModel.unsupportedReason}</span>
+                    <button className="primary-button" onClick={onOpenStore}>Find the main model</button>
                   </div>
                 ) : !serverConfigured ? (
                   <div className="engine-card">

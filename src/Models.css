@@ -8,6 +8,8 @@
 .model-details { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 4px; }
 .model-details strong { overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .model-details span, .model-details small { color: #8b98a7; font-size: 10px; }
+.model-details .model-warning { color: #f6b75b; line-height: 1.4; }
+.model-card button:disabled { cursor: not-allowed; opacity: .55; }
 .model-details small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .selected { border-color: #6ee7b766; color: #6ee7b7; }
 .empty-library { display: grid; justify-items: center; padding: 75px 22px; border: 1px dashed #354250; border-radius: 12px; text-align: center; }

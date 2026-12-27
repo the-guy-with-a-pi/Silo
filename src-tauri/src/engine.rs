@@ -11,7 +11,7 @@ use crate::{
     device_probe::probe_devices,
     engine_state::RuntimeInfo,
     engine_types::{ChatMessage, ChatResult, CompletionResponse},
-    model_library::{is_model_file, LocalModel},
+    model_library::{is_model_file, unsupported_model_reason, LocalModel},
 };
 
 pub use crate::{engine_state::EngineState, engine_types::EngineStatus};
@@ -40,6 +40,9 @@ pub fn start_engine(
     }
     if !model.is_file() || !is_model_file(&model) {
         return Err("Select a valid GGUF model file.".to_string());
+    }
+    if let Some(reason) = unsupported_model_reason(&model) {
+        return Err(reason);
     }
 
     let device_info = probe_devices(&server);
@@ -124,6 +127,13 @@ pub fn stop_engine(state: State<'_, EngineState>) -> Result<(), String> {
     Ok(())
 }
 
+fn describe_server_exit(code: Option<i32>) -> String {
+    if cfg!(target_os = "windows") && code.map(|value| value as u32) == Some(0xC0000005) {
+        return "llama-server crashed with a Windows access violation (0xC0000005). Check that the selected GGUF is a complete chat model; MTP draft weights cannot be loaded by themselves.".to_string();
+    }
+    format!("llama-server exited with status {code:?}.")
+}
+
 #[tauri::command]
 pub async fn engine_status(state: State<'_, EngineState>) -> Result<EngineStatus, String> {
     let (running, message) = {
@@ -131,10 +141,7 @@ pub async fn engine_status(state: State<'_, EngineState>) -> Result<EngineStatus
         let outcome = match process.as_mut() {
             Some(child) => match child.try_wait().map_err(|error| error.to_string())? {
                 None => (true, None),
-                Some(status) => (
-                    false,
-                    Some(format!("llama-server exited with status {status}.")),
-                ),
+                Some(status) => (false, Some(describe_server_exit(status.code()))),
             },
             None => (false, None),
         };
@@ -243,3 +250,7 @@ pub async fn send_chat(
         tokens_per_second,
     })
 }
+
+#[cfg(test)]
+#[path = "engine_tests.rs"]
+mod tests;

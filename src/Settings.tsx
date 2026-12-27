@@ -96,7 +96,7 @@ function Settings({ config, onSave }: Props) {
         </div>
         <div className="availability-row">
           <strong>AirLLM</strong><span className="availability-pending">Not available yet</span>
-          <small>AirLLM uses Transformers checkpoints, not GGUF. Automatic GGUF-to-AirLLM switching is not supported in this build.</small>
+          <small>AirLLM uses Transformers checkpoints, not GGUF. Auxiliary MTP draft files also are not standalone chat models; download the main model GGUF.</small>
         </div>
         <p className="setting-help">Anthropic-compatible routing, coding-agent tools, and infinite-context services are not active in this build; no switches are shown for unimplemented features.</p>
       </section>

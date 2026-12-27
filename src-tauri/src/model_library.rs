@@ -10,6 +10,8 @@ pub struct LocalModel {
     pub name: String,
     pub path: String,
     pub size_bytes: u64,
+    pub can_load: bool,
+    pub unsupported_reason: Option<String>,
 }
 
 pub fn list_models(directory: String) -> Result<Vec<LocalModel>, String> {
@@ -36,10 +38,13 @@ pub fn list_models(directory: String) -> Result<Vec<LocalModel>, String> {
                     .and_then(|name| name.to_str())
                     .unwrap_or_default();
                 if !name.starts_with("mmproj-") {
+                    let unsupported_reason = unsupported_model_reason(&path);
                     models.push(LocalModel {
                         name: name.to_string(),
                         path: path.to_string_lossy().into_owned(),
                         size_bytes: item.metadata().map_err(|error| error.to_string())?.len(),
+                        can_load: unsupported_reason.is_none(),
+                        unsupported_reason,
                     });
                 }
             }
@@ -47,6 +52,27 @@ pub fn list_models(directory: String) -> Result<Vec<LocalModel>, String> {
     }
     models.sort_by(|left, right| left.name.to_lowercase().cmp(&right.name.to_lowercase()));
     Ok(models)
+}
+
+pub fn unsupported_model_reason(path: &Path) -> Option<String> {
+    let file_name = path.file_name()?.to_str()?.to_ascii_lowercase();
+    let in_mtp_folder = path
+        .ancestors()
+        .skip(1)
+        .filter_map(Path::file_name)
+        .filter_map(|name| name.to_str())
+        .any(|name| name.eq_ignore_ascii_case("mtp"));
+    if in_mtp_folder
+        || file_name.starts_with("mtp-")
+        || file_name.starts_with("mtp_")
+        || file_name.contains("-mtp-")
+    {
+        return Some(
+            "MTP draft weights are auxiliary and cannot be loaded as a chat model. Download the main model GGUF instead."
+                .to_string(),
+        );
+    }
+    None
 }
 
 pub fn is_model_file(path: &Path) -> bool {

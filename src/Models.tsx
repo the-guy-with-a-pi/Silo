@@ -29,11 +29,13 @@ function Models({ models, modelDirectory, selectedPath, onChoose, onOpenSettings
               <div className="model-details">
                 <strong>{model.name}</strong>
                 <span>{formatSize(model.sizeBytes)}</span>
+                {!model.canLoad && <span className="model-warning">{model.unsupportedReason}</span>}
                 <small>{model.path}</small>
               </div>
               <button className={selectedPath === model.path ? 'secondary-button compact selected' : 'primary-button compact'}
+                disabled={!model.canLoad}
                 onClick={() => onChoose(model.path)}>
-                {selectedPath === model.path ? 'Selected' : 'Use in chat'}
+                {!model.canLoad ? 'Auxiliary only' : selectedPath === model.path ? 'Selected' : 'Use in chat'}
               </button>
             </article>
           ))}
