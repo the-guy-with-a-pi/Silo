@@ -1,5 +1,7 @@
 #![windows_subsystem = "windows"]
 
+mod engine;
+
 use serde::{Deserialize, Serialize};
 use std::{fs, path::PathBuf};
 use tauri::{AppHandle, Manager};
@@ -11,6 +13,8 @@ pub struct Config {
     pub debug_mode: bool,
     pub setup_complete: bool,
     pub model_directory: String,
+    pub server_path: String,
+    pub selected_model_path: String,
     pub local_api_enabled: bool,
     pub agent_tools_enabled: bool,
     pub airllm_enabled: bool,
@@ -25,6 +29,8 @@ impl Default for Config {
             debug_mode: cfg!(debug_assertions),
             setup_complete: false,
             model_directory: String::new(),
+            server_path: String::new(),
+            selected_model_path: String::new(),
             local_api_enabled: false,
             agent_tools_enabled: false,
             airllm_enabled: false,
@@ -35,7 +41,10 @@ impl Default for Config {
 }
 
 fn config_path(app: &AppHandle) -> Result<PathBuf, String> {
-    let directory = app.path().app_config_dir().map_err(|error| error.to_string())?;
+    let directory = app
+        .path()
+        .app_config_dir()
+        .map_err(|error| error.to_string())?;
     fs::create_dir_all(&directory).map_err(|error| error.to_string())?;
     Ok(directory.join("silo_config.json"))
 }
@@ -48,8 +57,7 @@ fn fetch_config(app: AppHandle) -> Result<Config, String> {
     }
 
     let contents = fs::read_to_string(path).map_err(|error| error.to_string())?;
-    let mut config: Config =
-        serde_json::from_str(&contents).map_err(|error| error.to_string())?;
+    let mut config: Config = serde_json::from_str(&contents).map_err(|error| error.to_string())?;
     config.version = env!("CARGO_PKG_VERSION").to_string();
     config.debug_mode = cfg!(debug_assertions);
     Ok(config)
@@ -66,8 +74,17 @@ fn save_config(app: AppHandle, mut config: Config) -> Result<Config, String> {
 
 fn main() {
     tauri::Builder::default()
+        .manage(engine::EngineState::default())
         .plugin(tauri_plugin_dialog::init())
-        .invoke_handler(tauri::generate_handler![fetch_config, save_config])
+        .invoke_handler(tauri::generate_handler![
+            fetch_config,
+            save_config,
+            engine::list_models,
+            engine::start_engine,
+            engine::stop_engine,
+            engine::engine_status,
+            engine::send_chat
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

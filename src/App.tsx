@@ -1,164 +1,145 @@
 import { useEffect, useState } from 'react';
-import { chooseModelDirectory, Config, getConfig, saveConfig } from './config';
+import Chat from './Chat';
+import Models from './Models';
+import Settings from './Settings';
+import {
+  Config,
+  EngineStatus,
+  LocalModel,
+  getConfig,
+  getEngineStatus,
+  listModels,
+  saveConfig,
+  startEngine,
+  stopEngine,
+} from './config';
 import './App.css';
 
-const features = [
-  ['localApiEnabled', 'Local API', 'Open a localhost endpoint for compatible tools.'],
-  ['agentToolsEnabled', 'Coding tools', 'Enable approval-based file and shell tools.'],
-  ['airllmEnabled', 'Large-model overflow', 'Allow oversized models to use disk-backed loading.'],
-  ['autoTuneEnabled', 'Automatic tuning', 'Benchmark settings when a model is first loaded.'],
-  ['infiniteContextEnabled', 'Extended context', 'Enable the optional conversation memory adapter.'],
-] as const;
-
-type FeatureKey = (typeof features)[number][0];
+type Page = 'chat' | 'models' | 'settings';
 
 function App() {
   const [config, setConfig] = useState<Config | null>(null);
-  const [draft, setDraft] = useState<Config | null>(null);
-  const [editing, setEditing] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
+  const [models, setModels] = useState<LocalModel[]>([]);
+  const [status, setStatus] = useState<EngineStatus>({ running: false, ready: false, message: null });
+  const [page, setPage] = useState<Page>('chat');
+  const [chatKey, setChatKey] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     getConfig()
-      .then(loaded => {
-        setConfig(loaded);
-        setDraft(loaded);
-      })
-      .catch((reason: unknown) => {
-        setError(reason instanceof Error ? reason.message : String(reason));
-      })
+      .then(setConfig)
+      .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)))
       .finally(() => setLoading(false));
   }, []);
 
+  useEffect(() => {
+    if (!config?.modelDirectory) {
+      setModels([]);
+      return;
+    }
+    listModels(config.modelDirectory)
+      .then(setModels)
+      .catch((reason: unknown) => {
+        setModels([]);
+        setError(reason instanceof Error ? reason.message : String(reason));
+      });
+  }, [config?.modelDirectory]);
+
+  useEffect(() => {
+    let active = true;
+    const checkStatus = () => {
+      getEngineStatus()
+        .then(value => { if (active) setStatus(value); })
+        .catch((reason: unknown) => {
+          if (active) setError(reason instanceof Error ? reason.message : String(reason));
+        });
+    };
+    checkStatus();
+    const timer = window.setInterval(checkStatus, 1200);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, []);
+
   async function persist(next: Config) {
-    setSaving(true);
     setError(null);
     try {
-      const saved = await saveConfig({ ...next, setupComplete: true });
-      setConfig(saved);
-      setDraft(saved);
-      setEditing(false);
+      setConfig(await saveConfig(next));
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : String(reason));
-    } finally {
-      setSaving(false);
     }
   }
 
-  async function browseForModels() {
+  async function chooseModel(path: string) {
+    if (config) await persist({ ...config, selectedModelPath: path });
+  }
+
+  async function launchModel() {
+    if (!config?.serverPath || !config.selectedModelPath) {
+      setError('Choose a llama-server executable and a GGUF model in Settings first.');
+      setPage('settings');
+      return;
+    }
+    setError(null);
     try {
-      const directory = await chooseModelDirectory();
-      if (directory && draft) setDraft({ ...draft, modelDirectory: directory });
+      await startEngine(config.serverPath, config.selectedModelPath);
+      setStatus({ running: true, ready: false, message: null });
+      setPage('chat');
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason));
+    }
+  }
+
+  async function shutDownModel() {
+    try {
+      await stopEngine();
+      setStatus({ running: false, ready: false, message: null });
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : String(reason));
     }
   }
 
   if (loading) return <main className="loading-screen">Starting Silo...</main>;
-  if (!config || !draft) {
-    return (
-      <main className="error-screen">
-        <div className="brand-mark">S</div>
-        <h1>Silo couldn't start</h1>
-        <p role="alert">{error ?? 'The local configuration could not be loaded.'}</p>
-      </main>
-    );
+  if (!config) {
+    return <main className="error-screen"><div className="brand-mark">S</div><h1>Silo couldn't start</h1><p role="alert">{error}</p></main>;
   }
 
-  const showSetup = editing || !config.setupComplete;
+  const selectedModel = models.find(model => model.path === config.selectedModelPath) ?? null;
   return (
     <main className="app-shell">
       <header className="topbar">
         <div className="brand-mark">S</div>
-        <div className="brand-copy">
-          <strong>Silo</strong>
-          <span>YOUR LOCAL AI WORKSPACE</span>
-        </div>
-        <span className="version">v{config.version}</span>
+        <div className="brand-copy"><strong>Silo</strong><span>LOCAL AI WORKSPACE</span></div>
+        <span className={`connection-pill ${status.ready ? 'connected' : ''}`}>
+          <span />{status.ready ? 'Model ready' : status.running ? 'Loading model' : 'Engine offline'}
+        </span>
       </header>
-
-      {showSetup ? (
-        <section className="content setup">
-          <div className="eyebrow">FIRST-RUN SETUP</div>
-          <h1>Make Silo yours.</h1>
-          <p className="intro">Choose a home for your models and select the features you want available.</p>
-
-          <label className="field-label" htmlFor="model-folder">Model folder</label>
-          <div className="folder-picker">
-            <input
-              id="model-folder"
-              value={draft.modelDirectory}
-              onChange={event => setDraft({ ...draft, modelDirectory: event.target.value })}
-              placeholder="Choose where downloaded models will live"
-            />
-            <button className="secondary-button" onClick={browseForModels} type="button">Browse</button>
-          </div>
-          <p className="helper">You can change this later. Existing model files are not moved.</p>
-
-          <div className="feature-heading">
-            <div>
-              <h2>Optional features</h2>
-              <p>Only preferences are saved; unavailable services stay off.</p>
-            </div>
-          </div>
-          <div className="feature-list">
-            {features.map(([key, title, description]) => (
-              <label className="feature-row" key={key}>
-                <span className="feature-copy">
-                  <strong>{title}</strong>
-                  <span>{description}</span>
-                </span>
-                <input
-                  type="checkbox"
-                  checked={draft[key as FeatureKey]}
-                  onChange={event => setDraft({ ...draft, [key]: event.target.checked })}
-                />
-              </label>
-            ))}
-          </div>
-
-          {error && <p className="error-message" role="alert">{error}</p>}
-          <div className="form-footer">
-            <span>Settings are stored locally on this device.</span>
-            <button className="primary-button" disabled={saving} onClick={() => persist(draft)}>
-              {saving ? 'Saving…' : 'Save and continue'}
-            </button>
-          </div>
+      <div className="app-layout">
+        <nav className="sidebar" aria-label="Main navigation">
+          <button className={page === 'chat' ? 'nav-item active' : 'nav-item'} onClick={() => setPage('chat')}>Chat</button>
+          <button className="new-chat" onClick={() => { setChatKey(value => value + 1); setPage('chat'); }}>+ New chat</button>
+          <button className={page === 'models' ? 'nav-item active' : 'nav-item'} onClick={() => setPage('models')}>Models</button>
+          <button className={page === 'settings' ? 'nav-item active' : 'nav-item'} onClick={() => setPage('settings')}>Settings</button>
+          <div className="sidebar-note">Private inference<br />on your device</div>
+        </nav>
+        <section className="page-content">
+          {error && <div className="global-error" role="alert">{error}<button onClick={() => setError(null)}>Dismiss</button></div>}
+          {page === 'chat' && (
+            <Chat key={chatKey} models={models} selectedModel={selectedModel} status={status}
+              serverConfigured={Boolean(config.serverPath)}
+              onChooseModel={chooseModel} onStart={launchModel} onStop={shutDownModel}
+              onOpenSettings={() => setPage('settings')} />
+          )}
+          {page === 'models' && (
+            <Models models={models} modelDirectory={config.modelDirectory}
+              selectedPath={config.selectedModelPath} onChoose={chooseModel}
+              onOpenSettings={() => setPage('settings')} />
+          )}
+          {page === 'settings' && <Settings config={config} onSave={persist} />}
         </section>
-      ) : (
-        <section className="content workspace">
-          <div className="eyebrow">WORKSPACE</div>
-          <h1>You’re set up.</h1>
-          <p className="intro">Your preferences are saved. Silo’s inference engine is not connected in this build, so no model is running yet.</p>
-
-          <div className="status-card">
-            <span className="status-indicator" />
-            <div>
-              <strong>Inference engine</strong>
-              <span>Not connected</span>
-            </div>
-            <span className="status-badge">OFFLINE</span>
-          </div>
-
-          <div className="summary-card">
-            <div>
-              <span className="summary-label">MODEL FOLDER</span>
-              <strong>{config.modelDirectory || 'Not selected'}</strong>
-            </div>
-            <div>
-              <span className="summary-label">OPTIONAL FEATURES</span>
-              <strong>{features.filter(([key]) => config[key as FeatureKey]).length} enabled</strong>
-            </div>
-          </div>
-
-          <button className="secondary-button edit-button" onClick={() => setEditing(true)}>
-            Edit setup
-          </button>
-        </section>
-      )}
-      <footer className="app-footer">Private by design <span>·</span> Settings stay on this device</footer>
+      </div>
     </main>
   );
 }

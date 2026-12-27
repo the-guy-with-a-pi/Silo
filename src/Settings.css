@@ -1,0 +1,16 @@
+.settings-page { max-height: 100%; overflow-y: auto; padding-bottom: 25px; }
+.settings-page h1 { margin-top: 10px; }
+.settings-section { margin-top: 21px; padding: 17px; border: 1px solid #29333e; border-radius: 10px; background: #151b24c9; }
+.settings-section h2 { margin: 0 0 5px; font-size: 14px; }
+.settings-section > p { margin: 0 0 14px; color: #8996a5; font-size: 11px; line-height: 1.55; }
+.setting-label { display: block; margin: 14px 0 7px; color: #dfe7ee; font-size: 11px; font-weight: 650; }
+.setting-path { display: flex; gap: 8px; }
+.setting-path input { min-width: 0; height: 37px; flex: 1; padding: 0 10px; border: 1px solid #354250; border-radius: 7px; outline: 0; color: #edf2f7; background: #111720; font-size: 10px; }
+.setting-path input:focus { border-color: #6ee7b7; }
+.setting-path input::placeholder { color: #758292; }
+.setting-path .secondary-button { height: 37px; }
+.setting-help { margin: 6px 0 0 !important; color: #758292 !important; font-size: 10px !important; }
+.future-settings { padding-bottom: 8px; }
+.preference-row { min-height: 35px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid #29333e; color: #c7d0da; font-size: 11px; }
+.preference-row input { accent-color: #6ee7b7; }
+.save-settings { margin-top: 14px; }
