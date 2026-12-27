@@ -1,0 +1,23 @@
+# Silo — Act Mode Rules
+
+## Native App Architecture
+- Silo is an installable native desktop app built with Tauri (Rust backend + TypeScript/React UI in the OS webview) and a managed Python sidecar.
+- Primary inference: `ggml-org/llama.cpp` (`llama-server` router mode via `--models-dir` / `--models-preset` INI and `--models-max 1`).
+- Overflow inference: `lyogavin/airllm` wrapped by `mkamranr/airllm-openai-server` when `weight_bytes + kv_cache_bytes + os_headroom` exceeds selected GPU VRAM (+ approved RAM offload).
+- Protocol gateway: `zwldarren/llm-proxy` (or `BerriAI/litellm`) exposing OpenAI (`/v1/chat/completions`, `/v1/models`) and Anthropic (`/v1/messages`, `/v1/messages/count_tokens`) with SSE streaming and tool-use blocks on one localhost port.
+- Normalize mid-conversation `system` messages before forwarding to models that reject them (such as Gemma).
+- Secrets (Hugging Face token, optional localhost API key) live in the OS keychain, never in plaintext `silo_config.json`.
+
+## Hard File-Size Cap (250 Lines Max)
+- Every source, test, and config file you create or edit MUST stay at **250 lines or fewer**.
+- Before finishing any step, count lines in every file you created or modified (`wc -l <file>` on macOS/Linux or `(Get-Content <file>).Count` in PowerShell).
+- If a file would exceed 250 lines, split it into smaller focused modules in the same folder right away—never truncate logic or leave `TODO` stubs.
+
+## Mandatory Cumulative Testing After Every Step
+- After completing Step N, re-run ALL checks from Steps 1 through N that exist in the repo:
+  1. Line-count check on every touched file (`<= 250` lines).
+  2. Rust check & unit tests (if `src-tauri/Cargo.toml` exists): `cargo check --manifest-path src-tauri/Cargo.toml && cargo test --manifest-path src-tauri/Cargo.toml`
+  3. Frontend typecheck & tests (if `package.json` exists): `npx tsc --noEmit`
+  4. Python syntax & unit tests (if `sidecar/` exists): `python -m compileall -q sidecar && pytest -q sidecar` (when test files exist)
+- Never invent crate versions, CLI flags, or Python function names. Run `--help` or inspect installed packages first if unsure.
+- If the exact same error fails twice in a row, STOP immediately, paste the raw error output, and wait for user input.
