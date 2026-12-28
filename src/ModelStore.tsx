@@ -112,7 +112,7 @@ function ModelStore({ modelDirectory, onOpenSettings, onDownloaded }: Props) {
         </button>
       </form>
       {!modelDirectory && <p className="store-notice">Set a model folder in Settings before downloading.</p>}
-      <p className="store-notice">Only single-file GGUF quants are shown. Downloads are SHA-256 checked before they appear in Models.</p>
+      <p className="store-notice">Only standalone GGUF chat models are shown. MTP drafts, projectors, adapters, and split shards are filtered out. Small chat models remain available.</p>
       {progress?.active && (
         <div className="download-progress">
           <div className="progress-copy"><strong>Downloading {progress.fileName}</strong><span>{formatSize(progress.downloadedBytes)} / {formatSize(progress.totalBytes)}</span></div>
@@ -136,7 +136,7 @@ function ModelStore({ modelDirectory, onOpenSettings, onDownloaded }: Props) {
         <section className="hub-files">
           <h2>{repo ? repo : 'Quant files'}</h2>
           {inspecting && <p className="store-empty">Inspecting repository…</p>}
-          {!inspecting && repo && !files.length && <p className="store-empty">No single-file GGUF quants found in this repository.</p>}
+          {!inspecting && repo && !files.length && <p className="store-empty">No loadable standalone chat-model GGUF files found. Auxiliary drafts, projectors, adapters, and split shards are hidden.</p>}
           {files.map(file => (
             <article className="hub-file" key={file.path}>
               <div className="file-details">

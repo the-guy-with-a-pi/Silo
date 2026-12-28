@@ -107,8 +107,8 @@ function App() {
 
   async function launchModel() {
     const model = models.find(item => item.path === config?.selectedModelPath);
-    if (model && !model.canLoad) {
-      setError(model.unsupportedReason ?? 'This GGUF is not a standalone chat model. Select the main model file.');
+    if (!model) {
+      setError('The selected file is not a loadable standalone GGUF chat model. Select another model or download one from the model store.');
       return;
     }
     if (!config?.serverPath || !config.selectedModelPath) {

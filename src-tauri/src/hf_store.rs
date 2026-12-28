@@ -1,5 +1,7 @@
+use crate::model_library::is_loadable_model_path;
 use reqwest::{Client, Url};
 use serde::{Deserialize, Serialize};
+use std::path::Path;
 
 #[derive(Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -9,6 +11,13 @@ pub struct HubModel {
     downloads: u64,
     #[serde(default)]
     likes: u64,
+    #[serde(default, skip_serializing)]
+    siblings: Option<Vec<RepoSibling>>,
+}
+
+#[derive(Deserialize)]
+struct RepoSibling {
+    rfilename: String,
 }
 
 #[derive(Deserialize)]
@@ -50,6 +59,7 @@ pub async fn search_hub_models(query: String) -> Result<Vec<HubModel>, String> {
             ("limit", "20"),
             ("sort", "downloads"),
             ("direction", "-1"),
+            ("full", "true"),
         ])
         .send()
         .await
@@ -59,6 +69,7 @@ pub async fn search_hub_models(query: String) -> Result<Vec<HubModel>, String> {
         .json()
         .await
         .map_err(|error| format!("Could not read Hugging Face results: {error}"))?;
+    models.retain(has_loadable_model_metadata);
     models.sort_by(|left, right| right.downloads.cmp(&left.downloads));
     Ok(models)
 }
@@ -66,6 +77,14 @@ pub async fn search_hub_models(query: String) -> Result<Vec<HubModel>, String> {
 #[tauri::command]
 pub async fn get_hub_files(repo_id: String) -> Result<Vec<HubFile>, String> {
     fetch_hub_files(&repo_id).await
+}
+
+fn has_loadable_model_metadata(model: &HubModel) -> bool {
+    model.siblings.as_ref().map_or(true, |siblings| {
+        siblings
+            .iter()
+            .any(|file| is_loadable_model_path(Path::new(&file.rfilename)))
+    })
 }
 
 pub(crate) async fn fetch_hub_files(repo_id: &str) -> Result<Vec<HubFile>, String> {
@@ -85,8 +104,7 @@ pub(crate) async fn fetch_hub_files(repo_id: &str) -> Result<Vec<HubFile>, Strin
     let mut files: Vec<HubFile> = entries
         .into_iter()
         .filter(|entry| entry.kind == "file" && is_gguf(&entry.path))
-        .filter(|entry| !entry.path.to_ascii_lowercase().contains("mmproj-"))
-        .filter(|entry| !entry.path.to_ascii_lowercase().contains("-of-"))
+        .filter(|entry| is_loadable_model_path(Path::new(&entry.path)))
         .map(|entry| HubFile {
             quantization: quantization(&entry.path),
             path: entry.path,

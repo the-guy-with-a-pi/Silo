@@ -20,8 +20,6 @@ export interface LocalModel {
   name: string;
   path: string;
   sizeBytes: number;
-  canLoad: boolean;
-  unsupportedReason: string | null;
 }
 
 export interface EngineStatus {

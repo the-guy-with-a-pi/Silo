@@ -29,13 +29,11 @@ function Models({ models, modelDirectory, selectedPath, onChoose, onOpenSettings
               <div className="model-details">
                 <strong>{model.name}</strong>
                 <span>{formatSize(model.sizeBytes)}</span>
-                {!model.canLoad && <span className="model-warning">{model.unsupportedReason}</span>}
                 <small>{model.path}</small>
               </div>
               <button className={selectedPath === model.path ? 'secondary-button compact selected' : 'primary-button compact'}
-                disabled={!model.canLoad}
                 onClick={() => onChoose(model.path)}>
-                {!model.canLoad ? 'Auxiliary only' : selectedPath === model.path ? 'Selected' : 'Use in chat'}
+                {selectedPath === model.path ? 'Selected' : 'Use in chat'}
               </button>
             </article>
           ))}
@@ -43,8 +41,8 @@ function Models({ models, modelDirectory, selectedPath, onChoose, onOpenSettings
       ) : (
         <div className="empty-library">
           <div className="empty-icon">+</div>
-          <h2>No GGUF models found</h2>
-          <p>Choose the folder that contains your existing .gguf model files. Silo scans subfolders too.</p>
+          <h2>No loadable chat models found</h2>
+          <p>Silo hides auxiliary MTP drafts, projectors, adapters, and split shards. Choose a folder with standalone GGUF chat models.</p>
           <button className="primary-button" onClick={onOpenSettings}>Choose model folder</button>
         </div>
       )}

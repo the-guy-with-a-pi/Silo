@@ -11,7 +11,7 @@ use crate::{
     device_probe::probe_devices,
     engine_state::RuntimeInfo,
     engine_types::{ChatMessage, ChatResult, CompletionResponse},
-    model_library::{is_model_file, unsupported_model_reason, LocalModel},
+    model_library::{is_model_file, LocalModel},
 };
 
 pub use crate::{engine_state::EngineState, engine_types::EngineStatus};
@@ -40,9 +40,6 @@ pub fn start_engine(
     }
     if !model.is_file() || !is_model_file(&model) {
         return Err("Select a valid GGUF model file.".to_string());
-    }
-    if let Some(reason) = unsupported_model_reason(&model) {
-        return Err(reason);
     }
 
     let device_info = probe_devices(&server);

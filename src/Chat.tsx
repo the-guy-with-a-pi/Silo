@@ -49,7 +49,7 @@ function Chat({
     }
   }
 
-  const setupNeeded = !selectedModel || !selectedModel.canLoad || !serverConfigured;
+  const setupNeeded = !selectedModel || !serverConfigured;
   return (
     <div className="chat-page">
       <div className="chat-toolbar">
@@ -57,11 +57,7 @@ function Chat({
           <span>MODEL</span>
           <select value={selectedModel?.path ?? ''} onChange={event => onChooseModel(event.target.value)}>
             <option value="" disabled>Select a GGUF model</option>
-            {models.map(model => (
-              <option key={model.path} value={model.path} disabled={!model.canLoad}>
-                {model.name}{model.canLoad ? '' : ' — auxiliary MTP weights'}
-              </option>
-            ))}
+            {models.map(model => <option key={model.path} value={model.path}>{model.name}</option>)}
           </select>
         </div>
         {status.running ? (
@@ -81,8 +77,8 @@ function Chat({
                 <p>Run a local model and start a private conversation.</p>
                 {models.length === 0 ? (
                   <div className="engine-card">
-                    <strong>No GGUF models found</strong>
-                    <span>Download a model or choose an existing folder.</span>
+                    <strong>No loadable chat models found</strong>
+                    <span>Auxiliary MTP, projector, adapter, and split-shard files are hidden automatically.</span>
                     <button className="primary-button" onClick={onOpenStore}>Browse model store</button>
                     <button className="secondary-button" onClick={onOpenSettings}>Model folder settings</button>
                   </div>
@@ -90,12 +86,6 @@ function Chat({
                   <div className="engine-card">
                     <strong>Choose a model</strong>
                     <span>Select a model from the menu above or your library.</span>
-                  </div>
-                ) : !selectedModel.canLoad ? (
-                  <div className="engine-card model-warning-card">
-                    <strong>This file is not a standalone chat model</strong>
-                    <span>{selectedModel.unsupportedReason}</span>
-                    <button className="primary-button" onClick={onOpenStore}>Find the main model</button>
                   </div>
                 ) : !serverConfigured ? (
                   <div className="engine-card">
